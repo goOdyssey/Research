@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research Survey</title>
+  <style>
+    :root {
+      --rose: #ff4f8f;
+      --rose-dark: #b81758;
+      --berry: #8d1744;
+      --cream: #fff7fb;
+      --blush: #ffd8e8;
+      --petal: #fff0f6;
+      --mint: #dff8ef;
+      --gold: #ffd166;
+      --shadow: 0 24px 70px rgba(141, 23, 68, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #5b1230;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.95), transparent 26%),
+        radial-gradient(circle at 86% 18%, rgba(255, 209, 102, 0.34), transparent 24%),
+        linear-gradient(135deg, #fff7fb 0%, #ffd2e4 38%, #f7b6d3 68%, #ffe7f1 100%);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .ambient,
+    .heart-field,
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient {
+      z-index: 0;
+      perspective: 900px;
+      transform: translateZ(0);
+    }
+
+    .heart-field {
+      z-index: 1;
+      transform: translateZ(0);
+    }
+
+    .confetti-layer {
+      z-index: 7;
+      display: none;
+    }
+
+    .heart {
+      position: absolute;
+      left: var(--x);
+      bottom: -12vh;
+      width: var(--s);
+      height: var(--s);
+      opacity: var(--o);
+      transform: rotate(45deg);
+      animation: floatUp var(--d) linear infinite;
+      animation-delay: var(--delay);
+      background: var(--c);
+      box-shadow: 0 8px 12px rgba(184, 23, 88, 0.14);
+      contain: layout paint;
+      will-change: transform;
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .heart::before {
+      left: -50%;
+    }
+
+    .heart::after {
+      top: -50%;
+    }
+
+    .sprinkle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--s);
+      height: var(--s);
+      transform-style: preserve-3d;
+      animation: drift3d var(--d) ease-in-out infinite alternate;
+      animation-delay: var(--delay);
+      contain: layout paint;
+      will-change: transform;
+    }
+
+    .sprinkle::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: rotate(45deg);
+      background: linear-gradient(145deg, #ff3f78, #ff98be);
+      box-shadow: inset -4px -5px 9px rgba(117, 0, 45, 0.18), 0 12px 24px rgba(184, 23, 88, 0.18);
+    }
+
+    .sprinkle::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: rotate(45deg) translateZ(8px);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 83, 142, 0.22));
+      clip-path: polygon(0 0, 42% 0, 100% 58%, 100% 100%);
+    }
+
+    .sprinkle span,
+    .sprinkle span::before {
+      position: absolute;
+      content: "";
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 4vw, 48px);
+    }
+
+    .stage {
+      width: min(880px, 100%);
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+    }
+
+    .survey-shell {
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 8px;
+      background: rgba(255, 248, 251, 0.82);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .survey-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.58), transparent 26%, transparent 70%, rgba(255, 255, 255, 0.35)),
+        radial-gradient(circle at 84% 16%, rgba(255, 209, 102, 0.28), transparent 22%);
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px clamp(18px, 4vw, 34px);
+      border-bottom: 1px solid rgba(184, 23, 88, 0.13);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-weight: 800;
+      color: var(--berry);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+      box-shadow: 0 10px 24px rgba(184, 23, 88, 0.22);
+    }
+
+    .progress {
+      display: grid;
+      gap: 7px;
+      min-width: min(260px, 46vw);
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      text-align: right;
+      color: rgba(91, 18, 48, 0.72);
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(184, 23, 88, 0.13);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 7%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ff4f8f, #ffd166);
+      transition: width 420ms ease;
+    }
+
+    .panel {
+      position: relative;
+      padding: clamp(28px, 6vw, 58px);
+      min-height: 460px;
+      display: grid;
+      align-content: center;
+      gap: 26px;
+    }
+
+    .question-kicker {
+      margin: 0;
+      color: var(--rose-dark);
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      font-size: clamp(0.75rem, 2vw, 0.86rem);
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 760px;
+      font-size: clamp(2.15rem, 7vw, 5rem);
+      line-height: 0.96;
+      letter-spacing: 0;
+      color: var(--berry);
+    }
+
+    .question-title {
+      margin: 0;
+      max-width: 760px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 5.8vw, 4.45rem);
+      line-height: 1.02;
+      letter-spacing: 0;
+      color: #76153c;
+    }
+
+    .question-copy {
+      margin: 0;
+      max-width: 650px;
+      color: rgba(91, 18, 48, 0.78);
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+      line-height: 1.65;
+    }
+
+    .actions,
+    .language-actions,
+    .survey-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .survey-nav {
+      margin-top: 4px;
+      justify-content: space-between;
+      width: min(620px, 100%);
+    }
+
+    .btn {
+      position: relative;
+      min-width: 142px;
+      min-height: 54px;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 850;
+      letter-spacing: 0;
+      transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+      isolation: isolate;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      filter: saturate(1.05);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-yes {
+      color: white;
+      background: linear-gradient(135deg, #ff4f8f, #c21661);
+      box-shadow: 0 18px 38px rgba(194, 22, 97, 0.28);
+    }
+
+    .btn-yes::after {
+      content: "";
+      position: absolute;
+      inset: 5px 12px auto;
+      height: 40%;
+      border-radius: 999px;
+      background: linear-gradient(rgba(255, 255, 255, 0.42), transparent);
+      z-index: -1;
+    }
+
+    .btn-no {
+      color: var(--berry);
+      background:
+        linear-gradient(#fff, #fff) padding-box,
+        linear-gradient(135deg, #ff9fca, #ffd166, #ff4f8f) border-box;
+      border: 2px solid transparent;
+      box-shadow: 0 16px 34px rgba(141, 23, 68, 0.14);
+    }
+
+    .btn-language {
+      min-width: 172px;
+      color: #6e1238;
+      background: linear-gradient(135deg, #fff, #ffe0ec);
+      border: 1px solid rgba(255, 79, 143, 0.28);
+      box-shadow: 0 15px 34px rgba(141, 23, 68, 0.12);
+    }
+
+    .btn-secondary {
+      color: var(--berry);
+      background: white;
+      border: 1px solid rgba(184, 23, 88, 0.18);
+      box-shadow: 0 14px 30px rgba(141, 23, 68, 0.1);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+      width: min(620px, 100%);
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      color: #7d1d44;
+      font-size: 0.93rem;
+      font-weight: 760;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(184, 23, 88, 0.18);
+      border-radius: 8px;
+      outline: 0;
+      color: #5b1230;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 24px rgba(141, 23, 68, 0.08);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input,
+    select {
+      min-height: 54px;
+      padding: 0 16px;
+    }
+
+    textarea {
+      min-height: 108px;
+      padding: 15px 16px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(255, 79, 143, 0.75);
+      box-shadow: 0 0 0 4px rgba(255, 79, 143, 0.14), 0 12px 28px rgba(141, 23, 68, 0.1);
+    }
+
+    .cat-card {
+      width: min(290px, 72vw);
+      aspect-ratio: 1.2;
+      display: grid;
+      place-items: center;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 18px 26px rgba(141, 23, 68, 0.2));
+      animation: catBob 2.6s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .cat-card svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .final-layout {
+      display: grid;
+      grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+      gap: clamp(18px, 4vw, 34px);
+      align-items: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(95, 14, 47, 0.25);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      width: min(520px, 100%);
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 30px 90px rgba(91, 18, 48, 0.36);
+      background:
+        radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.98), transparent 30%),
+        radial-gradient(circle at 82% 10%, rgba(255, 209, 102, 0.3), transparent 26%),
+        linear-gradient(135deg, #fff6fb, #ffd3e6 50%, #ffc2dc);
+    }
+
+    .modal-body {
+      position: relative;
+      padding: 32px;
+      display: grid;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .modal-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      background: linear-gradient(135deg, #ff4f8f, #bd155b);
+      box-shadow: 0 14px 30px rgba(184, 23, 88, 0.24);
+      font-size: 2rem;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #76153c;
+      letter-spacing: 0;
+      font-size: clamp(1.8rem, 6vw, 2.7rem);
+      line-height: 1.05;
+    }
+
+    .modal p {
+      margin: 0;
+      color: rgba(91, 18, 48, 0.78);
+      line-height: 1.58;
+      font-size: 1.04rem;
+    }
+
+    .modal-media {
+      display: none;
+      width: min(340px, 100%);
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid rgba(184, 23, 88, 0.16);
+      background: rgba(255, 255, 255, 0.64);
+      box-shadow: 0 18px 36px rgba(141, 23, 68, 0.16);
+    }
+
+    .modal-media.show {
+      display: block;
+    }
+
+    .modal-media iframe {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 0;
+    }
+
+    .ending-note {
+      display: none;
+      width: min(820px, 100%);
+      padding: clamp(20px, 4vw, 34px);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.76);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      text-align: center;
+    }
+
+    .ending-note.show {
+      display: block;
+      animation: appear 560ms ease both;
+    }
+
+    .ending-note p {
+      margin: 0;
+      color: #76153c;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.35rem, 3.4vw, 2.45rem);
+      line-height: 1.25;
+    }
+
+    #endingText {
+      direction: rtl;
+      font-family: "Noto Nastaliq Urdu", "IranNastaliq", "B Nazanin", "Geeza Pro", Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 600;
+      line-height: 2.05;
+      letter-spacing: 0;
+      color: #7b103b;
+      text-shadow: 0 2px 14px rgba(184, 23, 88, 0.16);
+    }
+
+    .ending-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .answer-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 20px;
+      text-align: left;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 0.98rem;
+      color: rgba(91, 18, 48, 0.82);
+    }
+
+    .answer-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.42fr) minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(184, 23, 88, 0.12);
+    }
+
+    .answer-row strong {
+      color: #76153c;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -30px;
+      left: var(--x);
+      width: var(--w);
+      height: var(--h);
+      border-radius: 3px;
+      background: var(--c);
+      animation: confettiFall var(--d) ease-in forwards;
+      transform: rotate(var(--r));
+      contain: layout paint;
+      will-change: transform, opacity;
+    }
+
+    body.motion-paused .heart,
+    body.motion-paused .sprinkle,
+    body.motion-paused .cat-card,
+    body.motion-paused .confetti-piece {
+      animation-play-state: paused;
+    }
+
+    .confetti-heart {
+      border-radius: 0;
+      transform: rotate(45deg);
+    }
+
+    .confetti-heart::before,
+    .confetti-heart::after {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .confetti-heart::before {
+      left: -50%;
+    }
+
+    .confetti-heart::after {
+      top: -50%;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translate3d(0, 8vh, 0) rotate(45deg) scale(0.74);
+      }
+      50% {
+        transform: translate3d(var(--sway), -54vh, 0) rotate(70deg) scale(1);
+      }
+      100% {
+        transform: translate3d(calc(var(--sway) * -0.55), -118vh, 0) rotate(28deg) scale(0.82);
+      }
+    }
+
+    @keyframes drift3d {
+      0% {
+        transform: translate3d(var(--x1), var(--y1), var(--z1)) rotateX(12deg) rotateY(18deg) rotateZ(0deg);
+      }
+      50% {
+        transform: translate3d(var(--x2), var(--y2), var(--z2)) rotateX(132deg) rotateY(88deg) rotateZ(180deg);
+      }
+      100% {
+        transform: translate3d(var(--x3), var(--y3), var(--z3)) rotateX(250deg) rotateY(176deg) rotateZ(340deg);
+      }
+    }
+
+    @keyframes catBob {
+      0%, 100% {
+        transform: translateY(0) rotate(-1deg);
+      }
+      50% {
+        transform: translateY(-9px) rotate(1.5deg);
+      }
+    }
+
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, -20px, 0) rotate(var(--r));
+      }
+      100% {
+        opacity: 0.92;
+        transform: translate3d(var(--dx), 112vh, 0) rotate(calc(var(--r) + 720deg));
+      }
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .progress {
+        width: 100%;
+      }
+
+      .progress-label {
+        text-align: left;
+      }
+
+      .panel {
+        min-height: 520px;
+      }
+
+      .final-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .actions,
+      .language-actions,
+      .survey-nav {
+        width: 100%;
+      }
+
+      .btn {
+        flex: 1 1 150px;
+      }
+
+      .answer-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" id="ambient"></div>
+  <div class="heart-field" id="heartField"></div>
+  <div class="confetti-layer" id="confettiLayer"></div>
+
+  <main>
+    <section class="stage" aria-live="polite">
+      <div class="survey-shell">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand-mark">♥</span>
+            <span>Research Survey</span>
+          </div>
+          <div class="progress">
+            <div class="progress-label" id="progressLabel">Question 1 of 10</div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" id="panel"></div>
+      </div>
+
+      <div class="ending-note" id="endingNote">
+        <p id="endingText">نازنین، پاره تنم، وقتی برای اولین بار دیدمت چنان بی مقدمه عاشقت شدم که تا ساعت ها در هاله درخشش برق چشمانت مسحورانه غرق شده بودم. دلم آکنده از درد عشق است اما این پیام کوچک را از من بپذیر، پیامی کوتاه ولی دل‌انگیز تا بیان کنم تو سکان دار عرشه قلب منی.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-body">
+        <div class="modal-icon" id="modalIcon">💗</div>
+        <h2 id="modalTitle">Lovely choice</h2>
+        <p id="modalMessage">Thank you.</p>
+        <div class="modal-media" id="modalMedia"></div>
+        <button class="btn btn-yes" id="modalButton" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const panel = document.getElementById("panel");
+    const progressLabel = document.getElementById("progressLabel");
+    const progressFill = document.getElementById("progressFill");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMessage = document.getElementById("modalMessage");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalMedia = document.getElementById("modalMedia");
+    const modalButton = document.getElementById("modalButton");
+    const confettiLayer = document.getElementById("confettiLayer");
+    const endingNote = document.getElementById("endingNote");
+    const endingText = document.getElementById("endingText");
+
+    const STORAGE_KEY = "nazaninProposalSurveyAnswers";
+
+    const state = {
+      language: "en",
+      step: 0,
+      noCount: 0,
+      finalNoCount: 0,
+      answers: {}
+    };
+
+    const romanticEndings = ["💗", "🌹", "💞", "✨", "🥰", "💖"];
+
+    const copy = {
+      en: {
+        brand: "Research Survey",
+        question: "Question",
+        of: "of",
+        continue: "Continue",
+        next: "Next",
+        yes: "Yes",
+        no: "No",
+        previous: "Previous",
+        required: "A tiny answer first, my love.",
+        greatChoiceTitle: "Great choice",
+        greatChoiceMessage: "Perfect. The survey has officially become more charming.",
+        introKicker: "Research request",
+        introTitle: "Are you willing to help me with my research project?",
+        introCopy: "It is a very serious, peer-reviewed, heart-approved study.",
+        langKicker: "Tiny language ceremony",
+        langTitle: "Choose the language to proceed.",
+        nameKicker: "Important identification",
+        nameTitle: "What is your beautiful name?",
+        nameLabel: "Name",
+        ageKicker: "Official survey detail",
+        ageTitle: "How young is your heart today?",
+        ageLabel: "Age",
+        carTitle: "What is your favorite car brand?",
+        seasonTitle: "What is your favorite season?",
+        foodTitle: "What food makes your day instantly better?",
+        fantasyTitle: "Write your favorite fantasy in one sentence.",
+        importantTitle: "Careful now",
+        importantMessage: "Now here comes the most important part of the survey, please answer with maximum care.",
+        trustKicker: "Heart checkpoint",
+        trustTitle: "Do you trust me?",
+        trustCopy: "Please consult your heart before answering.",
+        trustScaleKicker: "Trust calibration",
+        trustScaleTitle: "How much do you trust me?",
+        trustScaleLabel: "Trust level",
+        finalKicker: "The real question",
+        finalTitle: "Nazanin, are you willing to be the only and forever love of my life and dominate the realms of my heart?",
+        finalCopy: "A small cat has been appointed as the witness of this historic answer.",
+        celebrationTitle: "She said yes",
+        celebrationMessage: "I'll never let you down.",
+        endingPlaceholder: "نازنین، پاره تنم، وقتی برای اولین بار دیدمت چنان بی مقدمه عاشقت شدم که تا ساعت ها در هاله درخشش برق چشمانت مسحورانه غرق شده بودم. دلم آکنده از درد عشق است اما این پیام کوچک را از من بپذیر، پیامی کوتاه ولی دل‌انگیز تا بیان کنم تو سکان دار عرشه قلب منی."
+      },
+      fr: {
+        brand: "Research Survey",
+        question: "Question",
+        of: "sur",
+        continue: "Continuer",
+        next: "Suivant",
+        yes: "Oui",
+        no: "Non",
+        previous: "Précédent",
+        required: "Une toute petite réponse d'abord, mon amour.",
+        greatChoiceTitle: "Excellent choix",
+        greatChoiceMessage: "Parfait. Ce sondage vient de devenir encore plus charmant.",
+        introKicker: "Demande de recherche",
+        introTitle: "Es-tu prête à m'aider avec mon projet de recherche ?",
+        introCopy: "C'est une étude très sérieuse, validée par le coeur.",
+        langKicker: "Petite cérémonie de langue",
+        langTitle: "Choisis la langue pour continuer.",
+        nameKicker: "Identification importante",
+        nameTitle: "Quel est ton joli prénom ?",
+        nameLabel: "Prénom",
+        ageKicker: "Détail officiel du sondage",
+        ageTitle: "Quel âge a ton coeur aujourd'hui ?",
+        ageLabel: "Âge",
+        carTitle: "Quelle est ta marque de voiture préférée ?",
+        seasonTitle: "Quelle est ta saison préférée ?",
+        foodTitle: "Quel plat rend ta journée tout de suite meilleure ?",
+        fantasyTitle: "Écris ton fantasme préféré en une phrase.",
+        importantTitle: "Attention maintenant",
+        importantMessage: "Maintenant arrive la partie la plus importante du sondage, réponds avec le plus grand soin s'il te plaît.",
+        trustKicker: "Point de contrôle du coeur",
+        trustTitle: "Est-ce que tu me fais confiance ?",
+        trustCopy: "Consulte ton coeur avant de répondre.",
+        trustScaleKicker: "Calibration de confiance",
+        trustScaleTitle: "À quel point me fais-tu confiance ?",
+        trustScaleLabel: "Niveau de confiance",
+        finalKicker: "La vraie question",
+        finalTitle: "Nazanin, veux-tu être le seul et éternel amour de ma vie et régner sur les royaumes de mon coeur ?",
+        finalCopy: "Un petit chat a été nommé témoin de cette réponse historique.",
+        celebrationTitle: "Elle a dit oui",
+        celebrationMessage: "Je ne te laisserai jamais tomber.",
+        endingPlaceholder: "نازنین، پاره تنم، وقتی برای اولین بار دیدمت چنان بی مقدمه عاشقت شدم که تا ساعت ها در هاله درخشش برق چشمانت مسحورانه غرق شده بودم. دلم آکنده از درد عشق است اما این پیام کوچک را از من بپذیر، پیامی کوتاه ولی دل‌انگیز تا بیان کنم تو سکان دار عرشه قلب منی."
+      }
+    };
+
+    const noMessages = {
+      en: [
+        "Are you sure? My heart just paused for a second.",
+        "I think you should rethink it, scientifically and romantically.",
+        "This answer seems suspiciously not pink enough.",
+        "Try to change your mind please. I brought emotional confetti.",
+        "Are we absolutely, completely, dramatically sure?",
+        "Your heart may have clicked the wrong button.",
+        "Please reconsider. The survey committee is blushing.",
+        "A tiny yes is waiting right there, looking adorable."
+      ],
+      fr: [
+        "Tu es sûre ? Mon coeur vient de faire une petite pause.",
+        "Je pense que tu devrais y repenser, scientifiquement et romantiquement.",
+        "Cette réponse n'a pas l'air assez rose.",
+        "Essaie de changer d'avis s'il te plaît. J'ai apporté des confettis émotionnels.",
+        "Sommes-nous vraiment, totalement, dramatiquement sûrs ?",
+        "Ton coeur a peut-être cliqué sur le mauvais bouton.",
+        "Reconsidère, s'il te plaît. Le comité du sondage rougit.",
+        "Un petit oui t'attend juste là, tout adorable."
+      ]
+    };
+
+    const yesMessages = {
+      en: [
+        "Thank you, my favorite research partner.",
+        "Your yes has been recorded with extra sparkle.",
+        "Excellent. My heart is taking very professional notes.",
+        "Thank you. This survey is already the best thing I have ever designed.",
+        "Lovely answer. The data is glowing."
+      ],
+      fr: [
+        "Merci, ma partenaire de recherche préférée.",
+        "Ton oui a été enregistré avec une dose supplémentaire d'étincelles.",
+        "Excellent. Mon coeur prend des notes très professionnelles.",
+        "Merci. Ce sondage est déjà la meilleure chose que j'aie conçue.",
+        "Jolie réponse. Les données brillent."
+      ]
+    };
+
+    const finalNoMessages = {
+      en: [
+        "Are you sure? The cat witness strongly recommends yes.",
+        "Please reconsider. My heart is wearing its nicest outfit.",
+        "This is a very important romantic investigation.",
+        "The realms of my heart are waiting for their queen.",
+        "I think your finger slipped. Try again, my love.",
+        "No has been reviewed and found emotionally inaccurate.",
+        "My heart is politely asking for a second chance.",
+        "The survey detects hidden yes energy.",
+        "Please do not leave the cat with unanswered paperwork.",
+        "One more thought: forever sounds beautiful with you.",
+        "The correct button is glowing somewhere nearby.",
+        "My heart just filed a formal appeal.",
+        "I brought love, loyalty, and a suspicious amount of pink.",
+        "Last gentle warning: my romantic confidence is still undefeated.",
+        "Wrong answer, please try again."
+      ],
+      fr: [
+        "Tu es sûre ? Le chat témoin recommande fortement oui.",
+        "Reconsidère, s'il te plaît. Mon coeur porte sa plus belle tenue.",
+        "C'est une enquête romantique très importante.",
+        "Les royaumes de mon coeur attendent leur reine.",
+        "Je crois que ton doigt a glissé. Réessaie, mon amour.",
+        "Le non a été examiné et jugé émotionnellement inexact.",
+        "Mon coeur demande poliment une deuxième chance.",
+        "Le sondage détecte une énergie de oui cachée.",
+        "Ne laisse pas le chat avec des papiers sans réponse.",
+        "Encore une pensée : pour toujours serait magnifique avec toi.",
+        "Le bon bouton brille quelque part tout près.",
+        "Mon coeur vient de déposer un appel officiel.",
+        "J'ai apporté de l'amour, de la loyauté et beaucoup trop de rose.",
+        "Dernier avertissement doux : ma confiance romantique reste invaincue.",
+        "Mauvaise réponse, essaie encore s'il te plaît."
+      ]
+    };
+
+    const steps = [
+      { type: "yesNo", key: "research" },
+      { type: "language" },
+      { type: "input", key: "name" },
+      { type: "input", key: "age" },
+      { type: "misc" },
+      { type: "important" },
+      { type: "yesNo", key: "trust" },
+      { type: "scale", key: "trustScale" },
+      { type: "final" },
+      { type: "done" }
+    ];
+
+    function t(key) {
+      return copy[state.language][key] || copy.en[key] || key;
+    }
+
+    function answerLabels() {
+      return {
+        research: state.language === "fr" ? "Aide au projet" : "Research project",
+        language: state.language === "fr" ? "Langue choisie" : "Chosen language",
+        name: state.language === "fr" ? "Prénom" : "Name",
+        age: state.language === "fr" ? "Âge" : "Age",
+        car: state.language === "fr" ? "Voiture préférée" : "Favorite car",
+        season: state.language === "fr" ? "Saison préférée" : "Favorite season",
+        food: state.language === "fr" ? "Plat préféré" : "Favorite food",
+        fantasy: state.language === "fr" ? "Fantasme préféré" : "Favorite fantasy",
+        trust: state.language === "fr" ? "Confiance" : "Trust",
+        trustScale: state.language === "fr" ? "Niveau de confiance" : "Trust level",
+        finalProposal: state.language === "fr" ? "Réponse finale" : "Final answer",
+        completedAt: state.language === "fr" ? "Terminé le" : "Completed at"
+      };
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function saveAnswers() {
+      const payload = {
+        ...state.answers,
+        language: state.language,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function completeSurvey() {
+      state.answers.completedAt = new Date().toLocaleString();
+      saveAnswers();
+    }
+
+    function getSavedAnswers() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function responseText(answers = state.answers) {
+      const labels = answerLabels();
+      const order = ["research", "language", "name", "age", "car", "season", "food", "fantasy", "trust", "trustScale", "finalProposal", "completedAt"];
+      return order
+        .filter((key) => answers[key])
+        .map((key) => `${labels[key] || key}: ${answers[key]}`)
+        .join("\n");
+    }
+
+    function responseHtml(answers = state.answers) {
+      const labels = answerLabels();
+      const order = ["research", "language", "name", "age", "car", "season", "food", "fantasy", "trust", "trustScale", "finalProposal", "completedAt"];
+      return order
+        .filter((key) => answers[key])
+        .map((key) => `
+          <div class="answer-row">
+            <strong>${escapeHtml(labels[key] || key)}</strong>
+            <span>${escapeHtml(answers[key])}</span>
+          </div>
+        `)
+        .join("");
+    }
+
+    function renderCompletionMessage() {
+      endingText.textContent = t("endingPlaceholder");
+      const existing = document.getElementById("endingActions");
+      if (existing) existing.remove();
+    }
+
+    function renderAdmin() {
+      const saved = getSavedAnswers();
+      document.title = "Proposal Survey Admin";
+      document.querySelector(".survey-shell").style.display = "none";
+      endingNote.classList.add("show");
+      endingText.textContent = "Saved survey answers";
+      const existing = document.getElementById("endingActions");
+      if (existing) existing.remove();
+      const actions = document.createElement("div");
+      actions.id = "endingActions";
+      actions.innerHTML = `
+        <div class="answer-list">${responseHtml(saved) || "<p>No saved answers on this device yet.</p>"}</div>
+        <div class="ending-actions">
+          <button class="btn btn-yes" id="backToSurveyBtn" type="button">Back to survey</button>
+        </div>
+      `;
+      endingNote.appendChild(actions);
+      document.getElementById("backToSurveyBtn").onclick = () => {
+        window.location.hash = "";
+        window.location.reload();
+      };
+    }
+
+    function navMarkup({ next = true } = {}) {
+      const previous = state.step > 0
+        ? `<button class="btn btn-secondary" id="prevBtn" type="button">← ${t("previous")}</button>`
+        : `<span></span>`;
+      const nextButton = next
+        ? `<button class="btn btn-secondary" id="nextBtn" type="button">${t("next")} →</button>`
+        : "";
+      return `<div class="survey-nav">${previous}${nextButton}</div>`;
+    }
+
+    function bindPrevious() {
+      const previous = document.getElementById("prevBtn");
+      if (!previous) return;
+      previous.onclick = () => {
+        state.step = Math.max(0, state.step - 1);
+        render();
+      };
+    }
+
+    function bindNavigation(validate) {
+      bindPrevious();
+      const next = document.getElementById("nextBtn");
+      if (!next) return;
+      next.onclick = () => {
+        if (validate && !validate()) return;
+        advance();
+      };
+    }
+
+    function requireAnswer(key) {
+      if (state.answers[key]) return true;
+      showModal({
+        title: state.language === "fr" ? "Pas si vite" : "Not so fast",
+        message: t("required"),
+        icon: "🌸"
+      });
+      return false;
+    }
+
+    function showModal({ title, message, icon = "💗", button = t("continue"), media = "", onClose }) {
+      modalTitle.textContent = title;
+      modalMessage.textContent = `${message} ${romanticEndings[Math.floor(Math.random() * romanticEndings.length)]}`;
+      modalIcon.textContent = icon;
+      modalMedia.innerHTML = media;
+      modalMedia.classList.toggle("show", Boolean(media));
+      modalButton.textContent = button;
+      modalBackdrop.classList.add("open");
+      modalButton.focus();
+      modalButton.onclick = () => {
+        modalBackdrop.classList.remove("open");
+        modalMedia.classList.remove("show");
+        modalMedia.innerHTML = "";
+        if (onClose) onClose();
+      };
+    }
+
+    function showNoMessage(final = false) {
+      const bank = final ? finalNoMessages[state.language] : noMessages[state.language];
+      const count = final ? state.finalNoCount++ : state.noCount++;
+      const message = final && count >= 15 ? bank[14] : bank[count % bank.length];
+      showModal({
+        title: final ? (state.language === "fr" ? "Réponse à revoir" : "Answer under review") : (state.language === "fr" ? "Encore une fois ?" : "One more thought?"),
+        message,
+        icon: count % 3 === 0 ? "🥺" : count % 3 === 1 ? "💞" : "🌷",
+        button: state.language === "fr" ? "Je vais réessayer" : "I will try again"
+      });
+    }
+
+    function showYesMessage(nextStep = true) {
+      const messages = yesMessages[state.language];
+      const message = messages[Math.floor(Math.random() * messages.length)];
+      showModal({
+        title: state.language === "fr" ? "Merci, mon coeur" : "Thank you, my heart",
+        message,
+        icon: "💖",
+        onClose: () => {
+          if (nextStep) advance();
+        }
+      });
+    }
+
+    function updateProgress() {
+      const visibleTotal = 9;
+      const visibleStep = Math.min(state.step + 1, visibleTotal);
+      progressLabel.textContent = `${t("question")} ${visibleStep} ${t("of")} ${visibleTotal}`;
+      progressFill.style.width = `${Math.max(8, (visibleStep / visibleTotal) * 100)}%`;
+      document.querySelector(".brand span:last-child").textContent = t("brand");
+    }
+
+    function setPanel(html) {
+      panel.innerHTML = html;
+      updateProgress();
+    }
+
+    function advance() {
+      state.step += 1;
+      render();
+    }
+
+    function render() {
+      const step = steps[state.step];
+
+      if (step.type === "yesNo" && step.key === "research") {
+        setPanel(`
+          <p class="question-kicker">${t("introKicker")}</p>
+          <h1>${t("introTitle")}</h1>
+          <p class="question-copy">${t("introCopy")}</p>
+          <div class="actions">
+            <button class="btn btn-yes" id="yesBtn">${t("yes")} ♥</button>
+            <button class="btn btn-no" id="noBtn">${t("no")}?</button>
+          </div>
+          ${navMarkup()}
+        `);
+        document.getElementById("yesBtn").onclick = () => {
+          state.answers.research = "yes";
+          saveAnswers();
+          showYesMessage();
+        };
+        document.getElementById("noBtn").onclick = () => showNoMessage();
+        bindNavigation(() => requireAnswer("research"));
+        return;
+      }
+
+      if (step.type === "language") {
+        setPanel(`
+          <p class="question-kicker">${t("langKicker")}</p>
+          <h2 class="question-title">${t("langTitle")}</h2>
+          <div class="language-actions">
+            <button class="btn btn-language" data-lang="en">English 💌</button>
+            <button class="btn btn-language" data-lang="fr">Français 🌹</button>
+          </div>
+          ${navMarkup()}
+        `);
+        document.querySelectorAll("[data-lang]").forEach((button) => {
+          button.onclick = () => {
+            state.language = button.dataset.lang;
+            state.answers.language = button.dataset.lang;
+            saveAnswers();
+            updateProgress();
+            showModal({
+              title: t("greatChoiceTitle"),
+              message: t("greatChoiceMessage"),
+              icon: "✨",
+              onClose: advance
+            });
+          };
+        });
+        bindNavigation(() => requireAnswer("language"));
+        return;
+      }
+
+      if (step.type === "input" && step.key === "name") {
+        setPanel(`
+          <p class="question-kicker">${t("nameKicker")}</p>
+          <h2 class="question-title">${t("nameTitle")}</h2>
+          <form class="form-grid" id="singleForm">
+            <div class="field">
+              <label for="nameInput">${t("nameLabel")}</label>
+              <input id="nameInput" name="name" autocomplete="name" placeholder="Nazanin" value="${escapeHtml(state.answers.name || "")}" required>
+            </div>
+            <div class="survey-nav">
+              <button class="btn btn-secondary" id="prevBtn" type="button">← ${t("previous")}</button>
+              <button class="btn btn-yes" type="submit">${t("next")} ♥</button>
+            </div>
+          </form>
+        `);
+        bindForm("singleForm", ["name"]);
+        bindPrevious();
+        return;
+      }
+
+      if (step.type === "input" && step.key === "age") {
+        setPanel(`
+          <p class="question-kicker">${t("ageKicker")}</p>
+          <h2 class="question-title">${t("ageTitle")}</h2>
+          <form class="form-grid" id="singleForm">
+            <div class="field">
+              <label for="ageInput">${t("ageLabel")}</label>
+              <input id="ageInput" name="age" type="number" min="1" max="120" placeholder="21" value="${escapeHtml(state.answers.age || "")}" required>
+            </div>
+            <div class="survey-nav">
+              <button class="btn btn-secondary" id="prevBtn" type="button">← ${t("previous")}</button>
+              <button class="btn btn-yes" type="submit">${t("next")} ♥</button>
+            </div>
+          </form>
+        `);
+        bindForm("singleForm", ["age"]);
+        bindPrevious();
+        return;
+      }
+
+      if (step.type === "misc") {
+        setPanel(`
+          <p class="question-kicker">${state.language === "fr" ? "Questions totalement officielles" : "Totally official questions"}</p>
+          <h2 class="question-title">${state.language === "fr" ? "Quelques détails essentiels" : "A few essential details"}</h2>
+          <form class="form-grid" id="miscForm">
+            <div class="field">
+              <label for="car">${t("carTitle")}</label>
+              <input id="car" name="car" placeholder="${state.language === "fr" ? "Peugeot, Mercedes, Porsche..." : "Porsche, Mercedes, Toyota..."}" value="${escapeHtml(state.answers.car || "")}" required>
+            </div>
+            <div class="field">
+              <label for="season">${t("seasonTitle")}</label>
+              <input id="season" name="season" placeholder="${state.language === "fr" ? "Printemps, été..." : "Spring, summer..."}" value="${escapeHtml(state.answers.season || "")}" required>
+            </div>
+            <div class="field">
+              <label for="food">${t("foodTitle")}</label>
+              <input id="food" name="food" placeholder="${state.language === "fr" ? "Quelque chose de délicieux" : "Something delicious"}" value="${escapeHtml(state.answers.food || "")}" required>
+            </div>
+            <div class="field">
+              <label for="fantasy">${t("fantasyTitle")}</label>
+              <textarea id="fantasy" name="fantasy" required>${escapeHtml(state.answers.fantasy || "")}</textarea>
+            </div>
+            <div class="survey-nav">
+              <button class="btn btn-secondary" id="prevBtn" type="button">← ${t("previous")}</button>
+              <button class="btn btn-yes" type="submit">${t("next")} ♥</button>
+            </div>
+          </form>
+        `);
+        bindForm("miscForm", ["car", "season", "food", "fantasy"]);
+        bindPrevious();
+        return;
+      }
+
+      if (step.type === "important") {
+        showModal({
+          title: t("importantTitle"),
+          message: t("importantMessage"),
+          icon: "💘",
+          onClose: () => {
+            state.step += 1;
+            render();
+          }
+        });
+        return;
+      }
+
+      if (step.type === "yesNo" && step.key === "trust") {
+        setPanel(`
+          <p class="question-kicker">${t("trustKicker")}</p>
+          <h2 class="question-title">${t("trustTitle")}</h2>
+          <p class="question-copy">${t("trustCopy")}</p>
+          <div class="actions">
+            <button class="btn btn-yes" id="yesBtn">${t("yes")} 💗</button>
+            <button class="btn btn-no" id="noBtn">${t("no")}</button>
+          </div>
+          ${navMarkup()}
+        `);
+        document.getElementById("yesBtn").onclick = () => {
+          state.answers.trust = "yes";
+          saveAnswers();
+          showYesMessage();
+        };
+        document.getElementById("noBtn").onclick = () => showNoMessage();
+        bindNavigation(() => requireAnswer("trust"));
+        return;
+      }
+
+      if (step.type === "scale") {
+        const labels = state.language === "fr"
+          ? ["0 - Suspicion totale 🫣", "1 - Minuscule étincelle", "2 - Un peu curieuse", "3 - Petite confiance", "4 - Ça grandit", "5 - Moitié-moitié", "6 - Douce confiance", "7 - Très bien", "8 - Presque magique", "9 - Énormément", "10 - Pour toujours 💖"]
+          : ["0 - Total suspicion 🫣", "1 - Tiny sparkle", "2 - A little curious", "3 - Small trust", "4 - Growing trust", "5 - Half and half", "6 - Sweet trust", "7 - Very good", "8 - Almost magical", "9 - Enormously", "10 - Forever level 💖"];
+        setPanel(`
+          <p class="question-kicker">${t("trustScaleKicker")}</p>
+          <h2 class="question-title">${t("trustScaleTitle")}</h2>
+          <form class="form-grid" id="scaleForm">
+            <div class="field">
+              <label for="trustScale">${t("trustScaleLabel")}</label>
+              <select id="trustScale" name="trustScale" required>
+                <option value="">${state.language === "fr" ? "Choisis un niveau" : "Choose a level"}</option>
+                ${labels.map((label, index) => `<option value="${index}" ${String(state.answers.trustScale || "") === String(index) ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </div>
+            <div class="survey-nav">
+              <button class="btn btn-secondary" id="prevBtn" type="button">← ${t("previous")}</button>
+              <button class="btn btn-yes" type="submit">${t("next")} ♥</button>
+            </div>
+          </form>
+        `);
+        bindForm("scaleForm", ["trustScale"]);
+        bindPrevious();
+        return;
+      }
+
+      if (step.type === "final") {
+        setPanel(`
+          <div class="final-layout">
+            <div class="cat-card" aria-hidden="true">${catSvg()}</div>
+            <div>
+              <p class="question-kicker">${t("finalKicker")}</p>
+              <h2 class="question-title">${t("finalTitle")}</h2>
+              <p class="question-copy">${t("finalCopy")}</p>
+              <div class="actions" style="margin-top: 24px;">
+                <button class="btn btn-yes" id="finalYes">${t("yes")} 💍</button>
+                <button class="btn btn-no" id="finalNo">${t("no")}</button>
+              </div>
+              ${navMarkup({ next: false })}
+            </div>
+          </div>
+        `);
+        bindPrevious();
+        document.getElementById("finalNo").onclick = () => showNoMessage(true);
+        document.getElementById("finalYes").onclick = () => {
+          state.answers.finalProposal = "yes";
+          completeSurvey();
+          celebrate();
+          showModal({
+            title: t("celebrationTitle"),
+            message: t("celebrationMessage"),
+            icon: "💍",
+            button: "♥",
+            media: `
+              <iframe
+                title="Cute cat kiss"
+                src="https://tenor.com/embed/17508610"
+                allow="autoplay; fullscreen"
+                loading="lazy">
+              </iframe>
+            `,
+            onClose: () => {
+              endingNote.classList.add("show");
+              renderCompletionMessage();
+            }
+          });
+        };
+      }
+    }
+
+    function bindForm(formId, fields) {
+      const form = document.getElementById(formId);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        for (const field of fields) {
+          const value = String(data.get(field) || "").trim();
+          if (!value) {
+            showModal({
+              title: state.language === "fr" ? "Petit détail oublié" : "Tiny detail missing",
+              message: t("required"),
+              icon: "🌸"
+            });
+            return;
+          }
+          state.answers[field] = value;
+        }
+        saveAnswers();
+        showYesMessage();
+      });
+    }
+
+    function celebrate() {
+      confettiLayer.innerHTML = "";
+      confettiLayer.style.display = "block";
+      const colors = ["#ff4f8f", "#ffd166", "#ffffff", "#c21661", "#ff9fca", "#dff8ef"];
+      const fragment = document.createDocumentFragment();
+      const confettiCount = window.matchMedia("(max-width: 720px)").matches ? 58 : 82;
+      for (let i = 0; i < confettiCount; i += 1) {
+        const piece = document.createElement("span");
+        piece.className = `confetti-piece ${i % 5 === 0 ? "confetti-heart" : ""}`;
+        piece.style.setProperty("--x", `${Math.random() * 100}%`);
+        piece.style.setProperty("--w", `${8 + Math.random() * 12}px`);
+        piece.style.setProperty("--h", `${8 + Math.random() * 18}px`);
+        piece.style.setProperty("--c", colors[Math.floor(Math.random() * colors.length)]);
+        piece.style.setProperty("--d", `${2.7 + Math.random() * 2.3}s`);
+        piece.style.setProperty("--r", `${Math.random() * 360}deg`);
+        piece.style.setProperty("--dx", `${(Math.random() - 0.5) * 460}px`);
+        piece.style.animationDelay = `${Math.random() * 0.7}s`;
+        fragment.appendChild(piece);
+      }
+      confettiLayer.appendChild(fragment);
+      window.setTimeout(() => {
+        confettiLayer.style.display = "none";
+        confettiLayer.innerHTML = "";
+      }, 5600);
+    }
+
+    function catSvg() {
+      return `
+        <svg viewBox="0 0 320 260" role="img" aria-label="Cute cat holding a heart" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="catBg" x1="0" x2="1" y1="0" y2="1">
+              <stop stop-color="#fff"/>
+              <stop offset="1" stop-color="#ffd8e8"/>
+            </linearGradient>
+            <linearGradient id="catHeart" x1="0" x2="1" y1="0" y2="1">
+              <stop stop-color="#ff4f8f"/>
+              <stop offset="1" stop-color="#b81758"/>
+            </linearGradient>
+          </defs>
+          <rect x="24" y="20" width="272" height="216" rx="42" fill="url(#catBg)" opacity=".9"/>
+          <path d="M83 112 68 62l46 24c15-8 31-12 49-12s34 4 49 12l46-24-15 50c14 17 21 36 21 58 0 53-45 78-101 78s-101-25-101-78c0-22 7-41 21-58Z" fill="#fff8fb" stroke="#b81758" stroke-width="6" stroke-linejoin="round"/>
+          <circle cx="122" cy="155" r="9" fill="#6d1537"/>
+          <circle cx="204" cy="155" r="9" fill="#6d1537"/>
+          <path d="M153 177c7 8 15 8 22 0" fill="none" stroke="#6d1537" stroke-width="5" stroke-linecap="round"/>
+          <path d="M163 166c-5 0-10-5-7-9 2-3 12-3 15 0 3 4-3 9-8 9Z" fill="#ff8db8"/>
+          <path d="M55 150H18M58 171H22M266 150h37M263 171h35" stroke="#b81758" stroke-width="5" stroke-linecap="round" opacity=".56"/>
+          <path d="M164 218c-24-23-58-43-48-76 6-20 32-21 48 1 16-22 42-21 48-1 10 33-24 53-48 76Z" fill="url(#catHeart)"/>
+          <circle cx="118" cy="143" r="18" fill="#ffc7dc" opacity=".5"/>
+          <circle cx="208" cy="143" r="18" fill="#ffc7dc" opacity=".5"/>
+          <path d="M115 107c12-9 24-9 35-2M177 105c13-7 25-6 36 2" fill="none" stroke="#b81758" stroke-width="5" stroke-linecap="round" opacity=".48"/>
+        </svg>
+      `;
+    }
+
+    function createAmbient() {
+      const heartField = document.getElementById("heartField");
+      const ambient = document.getElementById("ambient");
+      const colors = ["#ff4f8f", "#ff7aaa", "#e52268", "#ffb0cd"];
+      const isSmallScreen = window.matchMedia("(max-width: 720px)").matches;
+      const heartCount = isSmallScreen ? 18 : 26;
+      const sprinkleCount = isSmallScreen ? 16 : 24;
+      const fragment = document.createDocumentFragment();
+      const sprinkleFragment = document.createDocumentFragment();
+
+      for (let i = 0; i < heartCount; i += 1) {
+        const heart = document.createElement("span");
+        heart.className = "heart";
+        heart.style.setProperty("--x", `${Math.random() * 100}%`);
+        heart.style.setProperty("--s", `${10 + Math.random() * 24}px`);
+        heart.style.setProperty("--o", `${0.18 + Math.random() * 0.5}`);
+        heart.style.setProperty("--d", `${10 + Math.random() * 18}s`);
+        heart.style.setProperty("--delay", `${Math.random() * -20}s`);
+        heart.style.setProperty("--sway", `${(Math.random() - 0.5) * 180}px`);
+        heart.style.setProperty("--c", colors[Math.floor(Math.random() * colors.length)]);
+        fragment.appendChild(heart);
+      }
+      heartField.appendChild(fragment);
+
+      for (let i = 0; i < sprinkleCount; i += 1) {
+        const sprinkle = document.createElement("span");
+        sprinkle.className = "sprinkle";
+        sprinkle.style.setProperty("--s", `${8 + Math.random() * 16}px`);
+        sprinkle.style.setProperty("--d", `${5 + Math.random() * 10}s`);
+        sprinkle.style.setProperty("--delay", `${Math.random() * -10}s`);
+        sprinkle.style.setProperty("--x1", `${(Math.random() - 0.5) * 110}vw`);
+        sprinkle.style.setProperty("--y1", `${(Math.random() - 0.5) * 105}vh`);
+        sprinkle.style.setProperty("--z1", `${(Math.random() - 0.5) * 300}px`);
+        sprinkle.style.setProperty("--x2", `${(Math.random() - 0.5) * 116}vw`);
+        sprinkle.style.setProperty("--y2", `${(Math.random() - 0.5) * 108}vh`);
+        sprinkle.style.setProperty("--z2", `${(Math.random() - 0.5) * 520}px`);
+        sprinkle.style.setProperty("--x3", `${(Math.random() - 0.5) * 112}vw`);
+        sprinkle.style.setProperty("--y3", `${(Math.random() - 0.5) * 104}vh`);
+        sprinkle.style.setProperty("--z3", `${(Math.random() - 0.5) * 380}px`);
+        sprinkleFragment.appendChild(sprinkle);
+      }
+      ambient.appendChild(sprinkleFragment);
+    }
+
+    createAmbient();
+    document.addEventListener("visibilitychange", () => {
+      document.body.classList.toggle("motion-paused", document.hidden);
+    });
+    if (window.location.hash === "#admin") {
+      renderAdmin();
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
